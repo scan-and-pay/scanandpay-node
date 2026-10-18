@@ -1,5 +1,41 @@
 # Changelog
 
+## [0.4.2] - 2026-10-17
+
+### Changed
+
+- `payId` is deprecated on `createSession` and is no longer sent to the API.
+- `PaymentSession.payId` is now `string | null`.
+- Dropped `payId` from README examples.
+
+## [Unreleased]
+
+### Changed
+
+- Widget copy reads PayTo PayID.
+
+### Fixed
+
+- README samples all used the removed `amount` (float dollars) field —
+  every `createSession`/`createRefund` example now uses `amountCents`
+  (integer cents), matching the SDK's actual, tested request shape.
+- `SDK_VERSION` now matches `package.json` (`0.4.1`) instead of the
+  stale `0.4.0` baked into every `X-Scanpay-Sdk` header.
+- `payId` and `merchantName` are now optional on `createSession()` and
+  are only sent to the API when supplied — the server already resolves
+  both from your Business Portal profile.
+- `CheckoutWidget` now displays `amountCents / 100` instead of the
+  deprecated `amount` field.
+
+### Added
+
+- README: new **Refunds** section with a `createRefund` example.
+
+### Documentation
+
+- README: the `IdempotencyError` row in the Errors table now says this
+  is reserved — the API does not return HTTP 409 today.
+
 ## [0.4.1] - 2026-05-13
 
 ### Added

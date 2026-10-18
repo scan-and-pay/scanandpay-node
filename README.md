@@ -40,12 +40,13 @@ const client = new ScanAndPay({
   webhookSecret: process.env.SCANANDPAY_WEBHOOK_SECRET, // optional
 });
 
-// 1. Create a session at checkout. Amount is float dollars.
+// 1. Create a session at checkout. amountCents is an integer number of
+//    cents. payId and merchantName are no longer needed — payments go
+//    to the PayTo PayID and business name on your Business Portal
+//    profile.
 const session = await client.createSession({
-  amount: 19.90,                             // $19.90
+  amountCents: 1990,                         // $19.90
   platformOrderId: 'order_456',
-  payId: 'merchant@example.com.au',
-  merchantName: 'Acme Coffee',
 });
 
 // 2. Verify and consume webhooks (Express raw-body example).
@@ -72,19 +73,21 @@ app.post('/webhooks/scanandpay', async (req, res) => {
 
 ## Amount format
 
-`amount` is always **float dollars** (e.g. `19.90` for $19.90). This matches
-the Scan & Pay API directly — no multiplication needed.
+`amountCents` is always **a positive integer number of cents** (e.g. `1990`
+for $19.90). This matches the Scan & Pay API directly — no float rounding
+to worry about.
 
 ```ts
-amount: 19.90    // ✓ $19.90
-amount: 0.50     // ✓ $0.50
-amount: 1000     // ✓ $1,000.00
-amount: -1       // ✗ ValidationError — must be greater than 0
-amount: 0        // ✗ ValidationError — must be greater than 0
+amountCents: 1990     // ✓ $19.90
+amountCents: 50       // ✓ $0.50
+amountCents: 100000   // ✓ $1,000.00
+amountCents: -1       // ✗ ValidationError — must be greater than 0
+amountCents: 0        // ✗ ValidationError — must be greater than 0
 ```
 
-The SDK validates that `amount` is a positive finite number not exceeding
-$1,000,000 and throws `ValidationError` before any network call.
+The SDK validates that `amountCents` is a positive integer not exceeding
+100,000,000 (=$1,000,000) and throws `ValidationError` before any network
+call.
 
 ## Metadata
 
@@ -94,9 +97,8 @@ payment with your own order/customer/cart records.
 
 ```ts
 await client.createSession({
-  amount: 19.90,
+  amountCents: 1990,
   platformOrderId: 'order_456',
-  payId: 'merchant@example.com.au',
   merchantName: 'Acme Coffee',
   metadata: {
     customer_id: 'cus_42',
@@ -109,18 +111,33 @@ Limits: max **50 keys**, max **500 chars** per key + value (validated
 client-side before any network call). Don't put secrets here — metadata
 isn't encrypted at rest in any special way.
 
+## Refunds
+
+Refund a settled payment in full or in part. Refunds are idempotent the
+same way sessions are — pass your own `idempotencyKey` or let the SDK
+generate one — and the amount can't exceed the original payment minus
+any prior refunds.
+
+```ts
+const refund = await client.createRefund({
+  paymentSessionId: session.sessionId,
+  amountCents: 1990,
+  reason: 'customer_request',
+});
+```
+
 ## API versioning
 
 The SDK pins itself to a date-stamped API contract via the `Scanpay-Version`
-header (e.g. `2026-05-07`). When we evolve the wire format, your
+header (e.g. `2026-05-11`). When we evolve the wire format, your
 already-installed SDK keeps running against the contract it was built for.
 Upgrade at your own pace.
 
 ```ts
 import { API_VERSION, SDK_VERSION } from '@scanandpay/node';
 
-console.log(API_VERSION); // 2026-05-07
-console.log(SDK_VERSION); // 0.3.0
+console.log(API_VERSION); // 2026-05-11
+console.log(SDK_VERSION); // 0.4.2
 ```
 
 ## Idempotency
@@ -131,9 +148,8 @@ process restarts.
 
 ```ts
 await client.createSession({
-  amount: 19.90,
+  amountCents: 1990,
   platformOrderId: 'order_456',
-  payId: 'merchant@example.com.au',
   merchantName: 'Acme Coffee',
   idempotencyKey: 'order_456:attempt_1',     // optional
 });
@@ -146,9 +162,8 @@ exponential backoff (250ms / 500ms / 1000ms). Tune per request:
 
 ```ts
 await client.createSession({
-  amount: 19.90,
+  amountCents: 1990,
   platformOrderId: 'order_456',
-  payId: 'merchant@example.com.au',
   merchantName: 'Acme Coffee',
   retry: { retries: 5, baseMs: 100 },
 });
@@ -181,7 +196,7 @@ All thrown errors extend `ScanAndPayError`:
 | `AuthenticationError` | API rejected `X-Scanpay-Key` (rotate the secret) |
 | `ApiError` | Non-2xx response — has `statusCode` + `responseBody` |
 | `NetworkError` | Transport failure after exhausting retries |
-| `IdempotencyError` | Server-side idempotency key conflict |
+| `IdempotencyError` | Reserved — the API does not return this today. |
 | `WebhookSignatureError` | Webhook signature, timestamp, or replay check failed |
 
 ## Credentials

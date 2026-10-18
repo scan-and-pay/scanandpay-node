@@ -71,10 +71,10 @@ export const CheckoutWidget: React.FC<CheckoutWidgetProps> = ({
 
       <div style={{ marginBottom: '25px' }}>
         <div style={{ fontSize: '24px', fontWeight: 700, color: accentColor }}>
-          {session.currency} ${session.amount.toFixed(2)}
+          {session.currency} ${(session.amountCents / 100).toFixed(2)}
         </div>
         <div style={{ fontSize: '12px', opacity: 0.6, marginTop: '8px' }}>
-          Scan with any Australian bank app to pay via PayTo / PayID
+          Scan with any Australian bank app to pay via PayTo PayID
         </div>
       </div>
 

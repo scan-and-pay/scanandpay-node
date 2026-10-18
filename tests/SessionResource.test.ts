@@ -4,7 +4,7 @@ import { ValidationError } from '../src/errors';
 
 const resource = new SessionResource('merchant_test', 'https://api.example.com', 'sp_api_test');
 const validParams = {
-  amount: 19.90,
+  amountCents: 1990,
   platformOrderId: 'o1',
   payId: 'm@x.com',
   merchantName: 'X',
@@ -16,30 +16,36 @@ afterEach(() => {
 });
 
 describe('SessionResource.create — validation (no network)', () => {
-  it('accepts a float dollar amount', async () => {
+  it('accepts an integer cents amount', async () => {
     globalThis.fetch = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ sessionId: 'SP_SESS_xyz' }), { status: 200 })
     ) as never;
     await expect(
-      resource.create({ ...validParams, amount: 19.90 })
+      resource.create({ ...validParams, amountCents: 1990 })
     ).resolves.toBeDefined();
+  });
+
+  it('rejects a float dollar amount', async () => {
+    await expect(
+      resource.create({ ...validParams, amountCents: 19.90 })
+    ).rejects.toThrow(/must be an integer/);
   });
 
   it('rejects zero amount', async () => {
     await expect(
-      resource.create({ ...validParams, amount: 0 })
+      resource.create({ ...validParams, amountCents: 0 })
     ).rejects.toThrow(/greater than 0/);
   });
 
   it('rejects negative amount', async () => {
     await expect(
-      resource.create({ ...validParams, amount: -5 })
+      resource.create({ ...validParams, amountCents: -5 })
     ).rejects.toThrow(/greater than 0/);
   });
 
   it('rejects amount above $1,000,000', async () => {
     await expect(
-      resource.create({ ...validParams, amount: 1_000_000.01 })
+      resource.create({ ...validParams, amountCents: 100_000_001 })
     ).rejects.toThrow(/per-session limit/);
   });
 
@@ -53,18 +59,6 @@ describe('SessionResource.create — validation (no network)', () => {
     await expect(
       resource.create({ ...validParams, platformOrderId: '' })
     ).rejects.toThrow(/platformOrderId/);
-  });
-
-  it('rejects empty merchantName', async () => {
-    await expect(
-      resource.create({ ...validParams, merchantName: '' })
-    ).rejects.toThrow(/merchantName/);
-  });
-
-  it('rejects empty payId', async () => {
-    await expect(
-      resource.create({ ...validParams, payId: '' })
-    ).rejects.toThrow(/payId/);
   });
 
   it('rejects invalid source', async () => {
@@ -215,5 +209,36 @@ describe('SessionResource.create — metadata', () => {
         metadata: { count: 42 as unknown as string },
       })
     ).rejects.toThrow(/must be a string/);
+  });
+});
+
+describe('SessionResource.create — payId / merchantName', () => {
+  it('creates a session when payId and merchantName are omitted', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ sessionId: 'SP_SESS_xyz' }), { status: 200 })
+    );
+    globalThis.fetch = fetchMock as never;
+
+    const { payId, merchantName, ...withoutOptional } = validParams;
+    await expect(resource.create(withoutOptional)).resolves.toBeDefined();
+
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    const body = JSON.parse(init.body as string);
+    expect('payId' in body).toBe(false);
+    expect('merchantName' in body).toBe(false);
+  });
+
+  it('does not forward payId in the request body even when given', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ sessionId: 'SP_SESS_xyz' }), { status: 200 })
+    );
+    globalThis.fetch = fetchMock as never;
+
+    await resource.create(validParams);
+
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    const body = JSON.parse(init.body as string);
+    expect('payId' in body).toBe(false);
+    expect(body.merchantName).toBe(validParams.merchantName);
   });
 });

@@ -75,7 +75,7 @@ export class SessionResource {
       currency = 'AUD',
       platformOrderId,
       merchantName,
-      payId,
+      payId: _payId,
       reference,
       source = 'api',
       idempotencyKey,
@@ -90,12 +90,6 @@ export class SessionResource {
     }
     if (!platformOrderId) {
       throw new ValidationError('platformOrderId must not be empty');
-    }
-    if (!merchantName) {
-      throw new ValidationError('merchantName must not be empty');
-    }
-    if (!payId) {
-      throw new ValidationError('payId must not be empty');
     }
     if (!VALID_SOURCES.has(source)) {
       throw new ValidationError(`Invalid source: ${source}`);
@@ -122,9 +116,8 @@ export class SessionResource {
           platformOrderId,
           amountCents,
           currency,
-          payId,
-          merchantName,
           source,
+          ...(merchantName !== undefined ? { merchantName } : {}),
           ...(reference !== undefined ? { reference } : {}),
           ...(metadata !== undefined ? { metadata } : {}),
           idempotencyKey: key,

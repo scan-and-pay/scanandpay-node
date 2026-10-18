@@ -17,8 +17,9 @@ export type Metadata = Record<string, string>;
 export interface CreateSessionRequest {
   amountCents: number;
   platformOrderId: string;
-  payId: string;
-  merchantName: string;
+  /** @deprecated Ignored — no merchant PayID is needed. */
+  payId?: string;
+  merchantName?: string;
   reference?: string;
   source?: string;
   currency?: string;
@@ -32,7 +33,7 @@ export interface PaymentSession {
   sessionId: string;
   payUrl: string;
   qrUrl: string;
-  payId: string;
+  payId: string | null;
   /** Integer cents, e.g. 1990 for $19.90. */
   amountCents: number;
   /** @deprecated Use amountCents. Float dollars kept for backwards compat. */

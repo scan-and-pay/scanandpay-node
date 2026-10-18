@@ -1,6 +1,6 @@
 {
   "name": "@scanandpay/node",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Official Scan & Pay Node.js SDK — generate PayTo PayID QR codes and verify our payment confirmation webhook.",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
@@ -63,10 +63,11 @@
     "@types/react": "^19.2.14",
     "tsup": "^8.0.0",
     "typescript": "^5.5.0",
-    "vitest": "^1.6.0"
+    "vitest": "^4.1.10"
   },
   "overrides": {
     "esbuild": "^0.25.0",
+    "postcss": "^8.5.23",
     "vite": "^8.0.5"
   }
 }
