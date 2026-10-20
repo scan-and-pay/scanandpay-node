@@ -41,21 +41,21 @@ const client = new ScanAndPay({
 });
 
 // 1. Create a session at checkout. amountCents is an integer number of
-//    cents. payId and merchantName are no longer needed — payments go
-//    to the PayTo PayID and business name on your Business Portal
-//    profile.
+//    cents. Payments go to your business profile configured in the
+//    Business Portal.
 const session = await client.createSession({
   amountCents: 1990,                         // $19.90
   platformOrderId: 'order_456',
 });
 
-// 2. Verify and consume webhooks (Express raw-body example).
+// 2. Set your webhook address in the Business Portal (Settings → Integrations → Webhook address)
+//    and verify incoming webhooks with the SDK helper.
 import { WebhookSignatureError } from '@scanandpay/node';
 
-app.post('/webhooks/scanandpay', async (req, res) => {
+app.post('/webhooks/scanandpay', express.raw({ type: 'application/json' }), async (req, res) => {
   try {
-    const signature = req.headers['x-scanpay-signature'] as string;
-    const event = client.webhooks.verify(signature, req.body);
+    const signature = (req.headers['x-scanpay-signature'] as string) ?? '';
+    const event = client.webhooks.verify(signature, req.body.toString('utf8'));
 
     if (event.status === 'confirmed') {
       // Mark order paid using event.order_id, event.tx_id, ...
@@ -99,7 +99,6 @@ payment with your own order/customer/cart records.
 await client.createSession({
   amountCents: 1990,
   platformOrderId: 'order_456',
-  merchantName: 'Acme Coffee',
   metadata: {
     customer_id: 'cus_42',
     cart_id: 'cart_99',
@@ -137,7 +136,7 @@ Upgrade at your own pace.
 import { API_VERSION, SDK_VERSION } from '@scanandpay/node';
 
 console.log(API_VERSION); // 2026-05-11
-console.log(SDK_VERSION); // 0.4.2
+console.log(SDK_VERSION); // 0.4.3
 ```
 
 ## Idempotency
@@ -150,7 +149,6 @@ process restarts.
 await client.createSession({
   amountCents: 1990,
   platformOrderId: 'order_456',
-  merchantName: 'Acme Coffee',
   idempotencyKey: 'order_456:attempt_1',     // optional
 });
 ```
@@ -164,7 +162,6 @@ exponential backoff (250ms / 500ms / 1000ms). Tune per request:
 await client.createSession({
   amountCents: 1990,
   platformOrderId: 'order_456',
-  merchantName: 'Acme Coffee',
   retry: { retries: 5, baseMs: 100 },
 });
 ```
@@ -212,6 +209,14 @@ Sign in to the merchant dashboard at
 
 Store them in environment variables — never commit them to source control.
 
+### Webhook address & receiving payment results
+
+To receive payment confirmations:
+
+1. Open **Settings → Integrations → Webhook address** in the Business Portal.
+2. Enter your store's public `https` address (confirmed with your passkey) and save it.
+3. When a payment completes, Scan & Pay delivers a signed notification to that address. Verify each incoming webhook with `client.webhooks.verify(signature, rawBody)` before fulfilling the order.
+
 ## Production integration checklist
 
 Use the SDK from your backend only. Your frontend can display the returned
@@ -233,9 +238,12 @@ Secret.
    `pollUrl` at your own backend endpoint. That endpoint should call
    `client.getStatus(sessionId)` and return only the public status fields your
    UI needs.
-5. **Verify the webhook on raw request bytes.** Use
-   `client.webhooks.verify(signature, rawBody)` before trusting any webhook
-   payload. A parsed or re-serialized body will fail signature verification.
+5. **Set your webhook address and verify on raw bytes.** Configure your
+   public `https` webhook address in the Business Portal under
+   **Settings → Integrations → Webhook address** (confirmed with your
+   passkey). Use `client.webhooks.verify(signature, rawBody)` before trusting
+   any webhook payload. A parsed or re-serialized body will fail signature
+   verification.
 6. **React to our payment confirmation webhook.** Treat
    `event.status === 'confirmed'` as the signal to mark your order paid in
    your own database. The Place Order click and QR render only mean payment

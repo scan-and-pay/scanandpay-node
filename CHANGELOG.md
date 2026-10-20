@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.3] - 2026-10-20
+
+### Changed
+
+- The checkout widget shows the amount above the QR Pass and "Scan → Passkey → Paid" below it, matching the Scan & Pay till.
+- The "Pay to" merchant line is gone.
+- The QR alt text no longer tells the customer to use a banking app.
+
 ## [0.4.2] - 2026-10-17
 
 ### Changed

@@ -28,7 +28,6 @@ export const CheckoutWidget: React.FC<CheckoutWidgetProps> = ({
 }) => {
   const { status, isPaid, isTerminal } = usePaymentStatus(session.sessionId, pollUrl);
   
-  const bgColor = theme === 'dark' ? '#0A0118' : '#ffffff';
   const textColor = theme === 'dark' ? '#ffffff' : '#0A0118';
   const accentColor = '#008080'; // Scan & Pay Teal
 
@@ -43,39 +42,31 @@ export const CheckoutWidget: React.FC<CheckoutWidgetProps> = ({
   return (
     <div 
       style={{
-        fontFamily: 'system-ui, -apple-system, sans-serif',
+        fontFamily: 'Outfit, system-ui, -apple-system, sans-serif',
         maxWidth: '400px',
         margin: '20px auto',
-        padding: '30px',
-        borderRadius: '16px',
-        background: bgColor,
         color: textColor,
         textAlign: 'center',
-        border: '1px solid rgba(0,0,0,0.1)',
-        boxShadow: '0 4px 20px rgba(0,0,0,0.05)',
       }}
     >
       <div style={{ marginBottom: '20px' }}>
-        <div style={{ fontSize: '14px', opacity: 0.7, marginBottom: '4px' }}>Pay to</div>
-        <div style={{ fontWeight: 600, fontSize: '18px' }}>{session.merchantName || 'Scan & Pay'}</div>
+        <div style={{ fontSize: '36px', fontWeight: 800 }}>
+          {new Intl.NumberFormat('en-AU', { style: 'currency', currency: session.currency || 'AUD' }).format(session.amountCents / 100)}
+        </div>
+        <div style={{ fontSize: '14px', fontWeight: 600, opacity: 0.5 }}>{session.currency}</div>
       </div>
 
-      <div style={{ background: '#fff', padding: '15px', borderRadius: '12px', display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: '12px', marginBottom: '20px', border: '1px solid #eee' }}>
+      <div style={{ background: '#ffffff', padding: '20px', borderRadius: '16px', display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: '16px', marginBottom: '20px', border: '1px solid #eeeeee', boxShadow: '0 12px 24px rgba(0,0,0,0.10)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '14px' }}>
           <img src={paytoWordmarkUrl} alt="PayTo" style={{ height: '22px', width: 'auto', display: 'block' }} loading="eager" decoding="sync" />
-          <span aria-hidden="true" style={{ height: '18px', width: '1px', background: '#d1d5db' }} />
+          <span aria-hidden="true" style={{ height: '20px', width: '1px', background: '#d1d5db' }} />
           <img src={payidWordmarkUrl} alt="PayID" style={{ height: '22px', width: 'auto', display: 'block' }} loading="eager" decoding="sync" />
         </div>
-        <img src={session.qrUrl} alt="QR code — scan with your banking app to pay via PayTo PayID" style={{ display: 'block', width: '220px', height: '220px' }} />
+        <img src={session.qrUrl} alt="QR Pass — scan, then confirm with your passkey to pay with PayTo PayID" style={{ display: 'block', width: '240px', height: '240px', imageRendering: 'pixelated' }} />
       </div>
 
-      <div style={{ marginBottom: '25px' }}>
-        <div style={{ fontSize: '24px', fontWeight: 700, color: accentColor }}>
-          {session.currency} ${(session.amountCents / 100).toFixed(2)}
-        </div>
-        <div style={{ fontSize: '12px', opacity: 0.6, marginTop: '8px' }}>
-          Scan with any Australian bank app to pay via PayTo PayID
-        </div>
+      <div style={{ fontSize: '14px', fontWeight: 700, letterSpacing: '0.5px', opacity: 0.75, textAlign: 'center', marginBottom: '20px' }}>
+        Scan → Passkey → Paid
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', fontSize: '14px', fontWeight: 500 }}>
