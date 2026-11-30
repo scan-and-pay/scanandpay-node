@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.2026.1] - 2026-11-17
+
+### Changed
+
+- Version scheme: one `1.<year>.<build>` per package on every registry (no API change).
+
+## [0.4.4] - 2026-10-28
+
+### Changed
+
+- The currency line under the amount ("AUD") is drawn at 75% opacity instead of 50%, so it meets the WCAG 2.1 AA contrast minimum, matching the Scan & Pay till.
+
 ## [0.4.3] - 2026-10-20
 
 ### Changed

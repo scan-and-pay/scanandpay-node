@@ -53,7 +53,7 @@ export const CheckoutWidget: React.FC<CheckoutWidgetProps> = ({
         <div style={{ fontSize: '36px', fontWeight: 800 }}>
           {new Intl.NumberFormat('en-AU', { style: 'currency', currency: session.currency || 'AUD' }).format(session.amountCents / 100)}
         </div>
-        <div style={{ fontSize: '14px', fontWeight: 600, opacity: 0.5 }}>{session.currency}</div>
+        <div style={{ fontSize: '14px', fontWeight: 600, opacity: 0.75 }}>{session.currency}</div>
       </div>
 
       <div style={{ background: '#ffffff', padding: '20px', borderRadius: '16px', display: 'inline-flex', flexDirection: 'column', alignItems: 'center', gap: '16px', marginBottom: '20px', border: '1px solid #eeeeee', boxShadow: '0 12px 24px rgba(0,0,0,0.10)' }}>

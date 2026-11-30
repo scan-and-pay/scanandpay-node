@@ -23,9 +23,19 @@ jobs:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
 
-      # Trusted publishing via OIDC requires npm CLI 11.5.1+
+      # Staged publishing needs npm CLI 11.15.0+ (trusted publishing via OIDC itself needs 11.5.1+)
       - name: Upgrade npm for OIDC trusted publishing
-        run: npm install -g npm@11
+        run: npm install -g "npm@>=11.15.0 <12"
+
+      - name: Verify npm version supports staged publishing
+        run: |
+          set -euo pipefail
+          NPM_VERSION="$(npm --version)"
+          echo "npm ${NPM_VERSION}"
+          if ! printf '%s\n' "11.15.0" "${NPM_VERSION}" | sort -V -C; then
+            echo "::error::npm ${NPM_VERSION} is below 11.15.0, the minimum for npm stage publish."
+            exit 1
+          fi
 
       - name: Verify tag matches package.json version
         run: |
@@ -46,6 +56,8 @@ jobs:
       - name: Test
         run: npm test
 
-      # Trusted publishing via OIDC — no NODE_AUTH_TOKEN needed; provenance is automatic on public repos
-      - name: Publish to npm
-        run: npm publish --access public
+      # Staged publish: this only puts the release in npm's staging area. Nothing reaches merchants
+      # until a maintainer approves it on npmjs.com with 2FA. Trusted publishing via OIDC, no token
+      # (no NODE_AUTH_TOKEN); provenance is requested explicitly because stage publish defaults it off.
+      - name: Stage release on npm for maintainer approval
+        run: npm stage publish --access public --provenance
