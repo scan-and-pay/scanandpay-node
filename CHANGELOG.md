@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.2026.2] - 2026-12-11
+
+### Added
+
+- Link Pass: `CheckoutWidget` shows an "Open in Scan & Pay" link under the QR code, so a shopper on a phone can pay in the app with one tap. Turn it off with `showLinkPass={false}`, or place the new `LinkPass` component anywhere; `LINK_PASS_LABEL` is exported.
+
+### Changed
+
+- The widget checks the payment status as soon as the shopper returns to the page, and does not poll a session that has already ended.
+
 ## [1.2026.1] - 2026-11-17
 
 ### Changed

@@ -136,7 +136,7 @@ Upgrade at your own pace.
 import { API_VERSION, SDK_VERSION } from '@scanandpay/node';
 
 console.log(API_VERSION); // 2026-05-11
-console.log(SDK_VERSION); // 1.2026.1
+console.log(SDK_VERSION); // 1.2026.2
 ```
 
 ## Idempotency
@@ -182,6 +182,19 @@ function CheckoutPage({ session }) {
   );
 }
 ```
+
+### Link Pass
+
+`CheckoutWidget` shows **Open in Scan & Pay** under the QR card. Shoppers tap
+it to open their order in Scan & Pay. Pass the session you created. A
+retrieved session has no link.
+
+Set `showLinkPass={false}` to hide the link. To place it elsewhere, import
+`LinkPass` from `@scanandpay/node/react` and render
+`<LinkPass session={session} />`. For fully custom markup, use the created
+session's `payUrl` as the destination.
+
+A non-empty `className` replaces the default look and keeps `scanpay-link-pass`, while `style` overrides individual default styles when the default look is active. With a custom class, `style` is applied as given.
 
 ## Errors
 

@@ -11,5 +11,6 @@
  * (e.g. `scanandpay-node/1.2026.1`) for support correlation.
  */
 export const API_VERSION = '2026-05-11';
-export const SDK_VERSION = '1.2026.1';
+export const SDK_VERSION = '1.2026.2';
 export const SDK_USER_AGENT = `scanandpay-node/${SDK_VERSION}`;
+export const LINK_PASS_LABEL = 'Open in Scan & Pay';

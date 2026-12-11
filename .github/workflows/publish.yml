@@ -58,6 +58,7 @@ jobs:
 
       # Staged publish: this only puts the release in npm's staging area. Nothing reaches merchants
       # until a maintainer approves it on npmjs.com with 2FA. Trusted publishing via OIDC, no token
-      # (no NODE_AUTH_TOKEN); provenance is requested explicitly because stage publish defaults it off.
+      # (no NODE_AUTH_TOKEN); --provenance is set explicitly so every release carries provenance,
+      # whatever npm's automatic setting does.
       - name: Stage release on npm for maintainer approval
         run: npm stage publish --access public --provenance
