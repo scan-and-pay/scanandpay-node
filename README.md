@@ -1,5 +1,7 @@
 # @scanandpay/node
 
+**Buy now with PayTo PayID.** QR Pass, NFC Pass and Link Pass instant PayTo PayID verification at checkout.
+
 Official Node.js SDK for [Scan & Pay](https://docs.scanandpay.com.au) —
 generate PayTo PayID QR codes and payment links from any Node.js backend
 (Express, NestJS, Next.js, etc.), then react to our signed webhook when a
