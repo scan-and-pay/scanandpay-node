@@ -60,7 +60,9 @@ app.post('/webhooks/scanandpay', express.raw({ type: 'application/json' }), asyn
     const event = client.webhooks.verify(signature, req.body.toString('utf8'));
 
     if (event.status === 'confirmed') {
-      // Mark order paid using event.order_id, event.tx_id, ...
+      // Fulfil the order only if event.amount equals the order amount in dollars.
+      const reference = event.reference;
+      // Store and display reference on the order identified by event.order_id.
     }
 
     res.json({ received: true });
@@ -114,18 +116,8 @@ isn't encrypted at rest in any special way.
 
 ## Refunds
 
-Refund a settled payment in full or in part. Refunds are idempotent the
-same way sessions are — pass your own `idempotencyKey` or let the SDK
-generate one — and the amount can't exceed the original payment minus
-any prior refunds.
-
-```ts
-const refund = await client.createRefund({
-  paymentSessionId: session.sessionId,
-  amountCents: 1990,
-  reason: 'customer_request',
-});
-```
+Refunds are made in the Business Portal, under Payments. The money goes back
+to the customer's bank account.
 
 ## API versioning
 
@@ -138,27 +130,27 @@ Upgrade at your own pace.
 import { API_VERSION, SDK_VERSION } from '@scanandpay/node';
 
 console.log(API_VERSION); // 2026-05-11
-console.log(SDK_VERSION); // 1.2026.2
+console.log(SDK_VERSION); // 1.2026.3
 ```
 
 ## Idempotency
 
-Every `createSession` call sends an `Idempotency-Key` header. The SDK
-generates a UUIDv7 by default; pass your own to make retries safe across
-process restarts.
+Each `platformOrderId` gets one payment. The same ID always returns that
+payment, also after it was paid, failed or expired. For a new try, send a
+new ID, for example `order_456-2`.
 
 ```ts
 await client.createSession({
   amountCents: 1990,
   platformOrderId: 'order_456',
-  idempotencyKey: 'order_456:attempt_1',     // optional
 });
 ```
 
 ## Retries
 
 Transient failures (5xx, 408, 429, network errors) are retried 3× with
-exponential backoff (250ms / 500ms / 1000ms). Tune per request:
+exponential backoff (250ms / 500ms / 1000ms). Each attempt has a 30-second
+timeout. Requests refuse redirects. Tune retries per request:
 
 ```ts
 await client.createSession({
@@ -198,6 +190,9 @@ session's `payUrl` as the destination.
 
 A non-empty `className` replaces the default look and keeps `scanpay-link-pass`, while `style` overrides individual default styles when the default look is active. With a custom class, `style` is applied as given.
 
+Set `--scanpay-qr-size` on the page around `CheckoutWidget` to change the 234 px default.
+Use 234, 273 or 312 px for even QR squares. Touch phones use 176 px.
+
 ## Errors
 
 All thrown errors extend `ScanAndPayError`:
@@ -208,8 +203,8 @@ All thrown errors extend `ScanAndPayError`:
 | `AuthenticationError` | API rejected `X-Scanpay-Key` (rotate the secret) |
 | `ApiError` | Non-2xx response — has `statusCode` + `responseBody` |
 | `NetworkError` | Transport failure after exhausting retries |
-| `IdempotencyError` | Reserved — the API does not return this today. |
-| `WebhookSignatureError` | Webhook signature, timestamp, or replay check failed |
+| `IdempotencyError` | Same idempotency key already used for a different refund. |
+| `WebhookSignatureError` | The notice could not be verified. Answer 401 and do not use it. |
 
 ## Credentials
 
@@ -242,17 +237,15 @@ Secret.
    currency, and a durable `platformOrderId` in your own database with a
    pending payment status.
 2. **Create one Scan & Pay session for that order.** Call
-   `client.createSession()` from your backend using the same
-   `platformOrderId`. Pass an idempotency key based on your order id if the
-   request may be retried by a job queue, serverless function, or browser
-   refresh.
+   `client.createSession()` from your backend. Use the same
+   `platformOrderId` while the payment is open, and a new ID after it ended.
 3. **Render the payment step as pending.** Show the returned payment session
    to the customer with `CheckoutWidget`, your own QR renderer, or a redirect
    to the returned pay URL. Do not send the customer to a success page yet.
 4. **Expose a small status endpoint.** If you use `CheckoutWidget`, point
    `pollUrl` at your own backend endpoint. That endpoint should call
    `client.getStatus(sessionId)` and return only the public status fields your
-   UI needs.
+   UI needs. The address may already have a query; `sessionId` is added to it.
 5. **Set your webhook address and verify on raw bytes.** Configure your
    public `https` webhook address in the Business Portal under
    **Settings → Integrations → Webhook address** (confirmed with your

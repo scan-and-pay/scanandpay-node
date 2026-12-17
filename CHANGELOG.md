@@ -1,5 +1,36 @@
 # Changelog
 
+## [Unreleased]
+
+## [1.2026.3] - 2026-12-18
+
+### Added
+
+- `createSession()`, `getStatus()` and verified webhook notices carry the payment reference the customer sees (`createSession()` and `getStatus()` return an empty string when a payment has none).
+- The QR Pass shows the time left while a payment is waiting.
+
+### Changed
+
+- Only touch phones use the smaller QR code.
+- The end of a payment reads "Payment expired. Please try again." or "Payment failed. Please try again.", in colours that are easier to read.
+- When a payment has ended, the QR Pass is no longer shown, only the amount and the result.
+- The README says where refunds are made: in the Business Portal, under Payments.
+
+### Fixed
+
+- The status address may already contain a query string.
+- SDK errors keep their names in the published package.
+
+### Security
+
+- Redirects are refused.
+- Errors never contain a secret or a payment session number.
+- Each attempt ends after 30 seconds.
+- A signed notice without a whole-number time or without a nonce is refused.
+- An API secret with a space or line break inside is refused.
+- `baseUrl` must be an https address (http only for localhost).
+- Options passed in place of the webhook secret are refused.
+
 ## [1.2026.2] - 2026-12-11
 
 ### Added
@@ -37,11 +68,6 @@
 - `payId` is deprecated on `createSession` and is no longer sent to the API.
 - `PaymentSession.payId` is now `string | null`.
 - Dropped `payId` from README examples.
-
-## [Unreleased]
-
-### Changed
-
 - Widget copy reads PayTo PayID.
 
 ### Fixed

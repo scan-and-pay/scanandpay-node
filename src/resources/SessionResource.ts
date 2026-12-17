@@ -61,6 +61,13 @@ function assertMetadata(metadata: Metadata): void {
   }
 }
 
+function normalizeSession(body: Record<string, unknown>): PaymentSession {
+  return {
+    ...body,
+    reference: body.reference ?? '',
+  } as unknown as PaymentSession;
+}
+
 export class SessionResource {
   constructor(
     private readonly merchantId: string,
@@ -127,7 +134,7 @@ export class SessionResource {
     );
 
     const body = await decodeJsonOrThrow(res);
-    return body as unknown as PaymentSession;
+    return normalizeSession(body);
   }
 
   /**
@@ -153,6 +160,6 @@ export class SessionResource {
     );
 
     const body = await decodeJsonOrThrow(res);
-    return body as unknown as PaymentSession;
+    return normalizeSession(body);
   }
 }

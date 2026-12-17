@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { shouldCheckOnPageShow, shouldCheckOnVisible, shouldShowLinkPass } from './checkout-status';
+import { shouldCheckOnPageShow, shouldCheckOnVisible, shouldShowLinkPass, statusUrl } from './checkout-status';
 
 export * from './CheckoutWidget';
 export { LinkPass, type LinkPassProps } from './LinkPass';
@@ -25,7 +25,7 @@ export function usePaymentStatus(sessionId: string | null, pollUrl: string, init
       inFlight = true;
 
       try {
-        const res = await fetch(`${pollUrl}?sessionId=${sessionId}`);
+        const res = await fetch(statusUrl(pollUrl, sessionId, document.baseURI));
         const data = await res.json();
         if (stopped) return;
 

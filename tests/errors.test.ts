@@ -45,4 +45,24 @@ describe('error hierarchy', () => {
     const err = new NetworkError('wrap', { cause: root });
     expect((err as NetworkError & { cause?: unknown }).cause).toBe(root);
   });
+
+  it.each([
+    ['ScanAndPayError', ScanAndPayError, () => new ScanAndPayError('base')],
+    ['ValidationError', ValidationError, () => new ValidationError('bad')],
+    ['AuthenticationError', AuthenticationError, () => new AuthenticationError('nope')],
+    ['ApiError', ApiError, () => new ApiError('boom', 500)],
+    ['NetworkError', NetworkError, () => new NetworkError('down')],
+    ['IdempotencyError', IdempotencyError, () => new IdempotencyError('dup')],
+    ['WebhookSignatureError', WebhookSignatureError, () => new WebhookSignatureError('bad sig')],
+  ] as const)('keeps %s as error.name even when the constructor name is minified', (expectedName, Ctor, create) => {
+    const original = Object.getOwnPropertyDescriptor(Ctor, 'name');
+    Object.defineProperty(Ctor, 'name', { value: 'o', configurable: true });
+    try {
+      const err = create();
+      expect(err.name).toBe(expectedName);
+      expect(String(err)).toMatch(new RegExp(`^${expectedName}: `));
+    } finally {
+      if (original) Object.defineProperty(Ctor, 'name', original);
+    }
+  });
 });

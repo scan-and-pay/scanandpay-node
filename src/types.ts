@@ -39,6 +39,7 @@ export interface PaymentSession {
   /** @deprecated Use amountCents. Float dollars kept for backwards compat. */
   amount: number;
   currency: string;
+  /** The payment reference the customer sees. Final once the payment is paid, so take it from the notice or from `getStatus()`. Empty when the payment has none. */
   reference: string;
   status: string;
   ui_state: string;
@@ -77,6 +78,8 @@ export interface WebhookEvent {
   tx_id: string;
   timestamp: number;
   nonce: string;
+  /** The payment reference your customer sees on their phone and receipt. Store and show this one. */
+  reference?: string;
   /** Echoed back unchanged from `createSession`. */
   metadata?: Metadata;
 }

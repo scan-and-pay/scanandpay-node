@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CheckoutWidget, LinkPass } from '../src/react';
 import type { PaymentSession } from '../src/types';
 
@@ -22,11 +22,12 @@ const session: PaymentSession = {
   expiresAt: '2026-12-11T01:00:00Z',
 };
 
-function checkout(payment = session, showLinkPass?: boolean) {
+function checkout(payment = session, showLinkPass?: boolean, theme?: 'light' | 'dark') {
   return renderToStaticMarkup(createElement(CheckoutWidget, {
     session: payment,
     pollUrl: '/payment-status',
     showLinkPass,
+    theme,
   }));
 }
 
@@ -35,12 +36,45 @@ function links(html: string) {
 }
 
 describe('CheckoutWidget QR Pass', () => {
+  it('limits the small code to the exact touch phone media query', () => {
+    expect(checkout()).toContain('@media (hover: none) and (pointer: coarse) and (max-width: 599px), (hover: none) and (pointer: coarse) and (max-height: 599px)');
+  });
+
+  it.each([
+    [299000, 'light', 'Waiting for payment · Expires in 4:59', 'font-weight:700;opacity:0.75'],
+    [59000, 'light', 'Waiting for payment · Expires in 0:59', 'font-weight:700;opacity:1;color:#C62828'],
+    [59000, 'dark', 'Waiting for payment · Expires in 0:59', 'font-weight:700;opacity:1;color:#ff4d4d'],
+    [-1000, 'light', 'Waiting for payment...', 'font-weight:500'],
+    [null, 'light', 'Waiting for payment...', 'font-weight:500'],
+  ] as const)('renders the waiting row for offset %s in the %s theme', (offset, theme, label, style) => {
+    const now = Date.parse('2026-12-16T00:00:00Z');
+    vi.useFakeTimers();
+    vi.setSystemTime(now);
+    try {
+      const expiresAt = offset === null ? '' : new Date(now + offset).toISOString();
+      const row = checkout({ ...session, expiresAt }, undefined, theme).match(/<span role="timer"[^>]*>[^<]*<\/span>/)?.[0];
+      expect(row).toContain(`>${label}</span>`);
+      expect(row).toContain(style);
+      expect(row).toContain('font-variant-numeric:tabular-nums');
+      expect(row).not.toContain('aria-live');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('does not show a Pay to merchant line', () => {
     expect(source).not.toContain('Pay to');
   });
 
   it('does not tell shoppers to pay with a banking app', () => {
     expect(source).not.toMatch(/bank(ing)? app/i);
+  });
+
+  it('defaults the web QR to 234 px and keeps 176 px on a touch phone', () => {
+    expect(source).toContain('var(--scanpay-qr-size, 234px)');
+    expect(source).toContain('--scanpay-qr-size: 176px');
+    expect(source).not.toContain('240px');
+    expect(checkout()).toContain('234px');
   });
 
   it('describes scanning and confirming with a passkey', () => {
@@ -104,11 +138,45 @@ describe('CheckoutWidget Link Pass', () => {
     expect(links(checkout({ ...session, payUrl }))[0]).toContain(`href="${payUrl}"`);
   });
 
-  it.each(['PAID', 'FAILED', 'EXPIRED'])('omits the link when the given session is %s', (status) => {
-    const html = checkout({ ...session, status });
+  it.each([
+    ['PAID', 'light', 'font-weight:700', 'color:#1E8E5A', '✓</span> Payment Successful</span>', null],
+    ['PAID', 'dark', 'font-weight:700', 'color:#2bc48a', '✓</span> Payment Successful</span>', null],
+    ['EXPIRED', 'light', 'color:#C62828', '✕ Payment expired. Please try again.', null, 'EXPIRED'],
+    ['EXPIRED', 'dark', 'color:#ff4d4d', '✕ Payment expired. Please try again.', null, 'EXPIRED'],
+    ['FAILED', 'light', 'color:#C62828', '✕ Payment failed. Please try again.', null, 'FAILED'],
+    ['FAILED', 'dark', 'color:#ff4d4d', '✕ Payment failed. Please try again.', null, 'FAILED'],
+  ] as const)(
+    'hides the QR, steps and link and shows the %s result in the %s theme',
+    (status, theme, firstExpected, secondExpected, thirdExpected, forbidden) => {
+      const html = checkout({ ...session, status }, true, theme);
 
-    expect(links(html)).toHaveLength(0);
-    expect(html).toContain('alt="QR Pass');
+      expect(html).toContain('$19.90');
+      expect(html).toContain('AUD');
+      expect(html).not.toContain('<img');
+      expect(html).not.toContain('Scan → Passkey → Paid');
+      expect(links(html)).toHaveLength(0);
+      expect(html).toContain(firstExpected);
+      expect(html).toContain(secondExpected);
+      if (thirdExpected) expect(html).toContain(thirdExpected);
+      if (forbidden) expect(html).not.toContain(forbidden);
+    }
+  );
+
+  it.each([
+    ['WAITING', { ...session, status: 'WAITING' }],
+    ['lowercase waiting', { ...session, status: 'waiting' }],
+    ['PROCESSING', { ...session, status: 'PROCESSING' }],
+    ['empty status', { ...session, status: '' }],
+    ['numeric status', { ...session, status: 123 as unknown as string }],
+    ['missing status', (({ status: _status, ...rest }) => rest)(session) as PaymentSession],
+  ] as const)('keeps waiting with QR, steps and link for %s', (_label, payment) => {
+    const html = checkout(payment, true, 'light');
+
+    expect(html).toContain('class="scanpay-qr-image"');
+    expect(html).toContain('Scan → Passkey → Paid');
+    expect(html).toContain('role="timer"');
+    expect(html).not.toContain('Payment failed');
+    expect(links(html)).toHaveLength(1);
   });
 
   it('keeps the base class and drops the default inline styling for a custom class', () => {

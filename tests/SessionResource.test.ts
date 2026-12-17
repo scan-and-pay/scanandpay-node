@@ -242,3 +242,35 @@ describe('SessionResource.create — payId / merchantName', () => {
     expect(body.merchantName).toBe(validParams.merchantName);
   });
 });
+
+describe('SessionResource — reference normalisation', () => {
+  it.each([
+    ['null', { sessionId: 'SP_SESS_xyz', status: 'WAITING', amountCents: 1990, reference: null }],
+    ['missing', { sessionId: 'SP_SESS_xyz', status: 'WAITING', amountCents: 1990 }],
+  ])('normalises %s reference to empty string on create without touching other fields', async (_label, payload) => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(payload), { status: 200 })
+    ) as never;
+
+    const session = await resource.create(validParams);
+    expect(session.reference).toBe('');
+    expect(session.sessionId).toBe('SP_SESS_xyz');
+    expect(session.status).toBe('WAITING');
+    expect(session.amountCents).toBe(1990);
+  });
+
+  it.each([
+    ['null', { sessionId: 'SP_SESS_xyz', status: 'PAID', amountCents: 1990, reference: null }],
+    ['missing', { sessionId: 'SP_SESS_xyz', status: 'PAID', amountCents: 1990 }],
+  ])('normalises %s reference to empty string on retrieve without touching other fields', async (_label, payload) => {
+    globalThis.fetch = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(payload), { status: 200 })
+    ) as never;
+
+    const session = await resource.retrieve('SP_SESS_xyz');
+    expect(session.reference).toBe('');
+    expect(session.sessionId).toBe('SP_SESS_xyz');
+    expect(session.status).toBe('PAID');
+    expect(session.amountCents).toBe(1990);
+  });
+});

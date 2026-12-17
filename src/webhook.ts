@@ -33,11 +33,26 @@ export class WebhookVerifier {
       throw new WebhookSignatureError('Invalid signature');
     }
 
-    let event: WebhookEvent;
+    let parsed: unknown;
     try {
-      event = JSON.parse(rawBody) as WebhookEvent;
+      parsed = JSON.parse(rawBody);
     } catch {
       throw new WebhookSignatureError('Invalid JSON payload');
+    }
+
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new WebhookSignatureError('Webhook body is not a JSON object');
+    }
+
+    const event = parsed as WebhookEvent;
+
+    const timestamp: unknown = event.timestamp;
+    const nonce: unknown = event.nonce;
+    if (!Number.isInteger(timestamp)) {
+      throw new WebhookSignatureError('timestamp must be a whole number');
+    }
+    if (typeof nonce !== 'string' || nonce === '') {
+      throw new WebhookSignatureError('nonce must be non-empty text');
     }
 
     const now = Math.floor(Date.now() / 1000);

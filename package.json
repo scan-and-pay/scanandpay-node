@@ -1,6 +1,6 @@
 {
   "name": "@scanandpay/node",
-  "version": "1.2026.2",
+  "version": "1.2026.3",
   "description": "Official Scan & Pay Node.js SDK for PayTo PayID checkout. Generate QR codes and payment links, and verify payment confirmation webhooks.",
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",

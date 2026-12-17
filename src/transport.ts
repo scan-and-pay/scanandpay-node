@@ -28,10 +28,49 @@ export interface RetryOptions {
 
 const DEFAULT_RETRIES = 3;
 const DEFAULT_BASE_MS = 250;
+const REQUEST_TIMEOUT_MS = 30_000;
 const RETRYABLE_STATUS = new Set([408, 429, 500, 502, 503, 504]);
+
+const REDIRECT_ERROR = 'The API address answered with a redirect. Check your API base URL.';
+const NETWORK_ERROR = 'The API request failed.';
+const TIMEOUT_ERROR = 'The API request timed out.';
+const ABORT_ERROR = 'The API request was cancelled.';
 
 const sleep = (ms: number): Promise<void> =>
   new Promise((resolve) => setTimeout(resolve, ms));
+
+function addressWithoutQuery(url: string): string {
+  const query = url.indexOf('?');
+  return query === -1 ? url : url.slice(0, query);
+}
+
+async function fetchAttempt(url: string, init: RequestInit): Promise<Response> {
+  const caller = init.signal;
+  if (caller?.aborted) throw new NetworkError(ABORT_ERROR);
+
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  caller?.addEventListener('abort', abort, { once: true });
+  timeout.addEventListener('abort', abort, { once: true });
+
+  try {
+    const res = await fetch(url, { ...init, redirect: 'manual', signal: controller.signal });
+    if (res.status >= 300 && res.status < 400) {
+      void res.body?.cancel().catch(() => {});
+      return res;
+    }
+    // Read the body within the attempt so a stalled response can also be retried.
+    const body = res.body === null ? null : await res.arrayBuffer();
+    return new Response(body, res);
+  } catch {
+    if (caller?.aborted) throw new NetworkError(ABORT_ERROR);
+    throw new NetworkError(timeout.aborted ? TIMEOUT_ERROR : NETWORK_ERROR);
+  } finally {
+    caller?.removeEventListener('abort', abort);
+    timeout.removeEventListener('abort', abort);
+  }
+}
 
 export async function requestWithRetry(
   url: string,
@@ -48,11 +87,14 @@ export async function requestWithRetry(
     }
 
     try {
-      const res = await fetch(url, init);
+      const res = await fetchAttempt(url, init);
+      if (res.status >= 300 && res.status < 400) {
+        throw new ApiError(REDIRECT_ERROR, res.status);
+      }
       if (RETRYABLE_STATUS.has(res.status)) {
         const body = await safeReadBody(res);
         lastError = new ApiError(
-          `HTTP ${res.status} from ${url}`,
+          `HTTP ${res.status} from ${addressWithoutQuery(url)}`,
           res.status,
           body
         );
@@ -60,14 +102,12 @@ export async function requestWithRetry(
       }
       return res;
     } catch (err) {
-      lastError = new NetworkError(
-        `Network error contacting ${url}: ${(err as Error).message}`,
-        { cause: err }
-      );
+      if (!(err instanceof NetworkError) || init.signal?.aborted) throw err;
+      lastError = err;
     }
   }
 
-  throw lastError ?? new NetworkError(`Request to ${url} failed without a captured cause`);
+  throw lastError ?? new NetworkError(NETWORK_ERROR);
 }
 
 export async function decodeJsonOrThrow(res: Response): Promise<Record<string, unknown>> {

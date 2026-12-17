@@ -4,9 +4,10 @@
  */
 
 export class ScanAndPayError extends Error {
+  override name: string = 'ScanAndPayError';
+
   constructor(message: string, options?: { cause?: unknown }) {
     super(message);
-    this.name = this.constructor.name;
     if (options?.cause !== undefined) {
       (this as { cause?: unknown }).cause = options.cause;
     }
@@ -14,13 +15,19 @@ export class ScanAndPayError extends Error {
 }
 
 /** Bad input rejected before any HTTP call. */
-export class ValidationError extends ScanAndPayError {}
+export class ValidationError extends ScanAndPayError {
+  override name = 'ValidationError';
+}
 
 /** API rejected the X-Scanpay-Key (HTTP 401). Rotate the secret. */
-export class AuthenticationError extends ScanAndPayError {}
+export class AuthenticationError extends ScanAndPayError {
+  override name = 'AuthenticationError';
+}
 
 /** Non-2xx response from the API outside the auth path. */
 export class ApiError extends ScanAndPayError {
+  override name = 'ApiError';
+
   constructor(
     message: string,
     public readonly statusCode: number,
@@ -32,10 +39,16 @@ export class ApiError extends ScanAndPayError {
 }
 
 /** Transport layer failure (timeout, DNS, TCP reset) after exhausting retries. */
-export class NetworkError extends ScanAndPayError {}
+export class NetworkError extends ScanAndPayError {
+  override name = 'NetworkError';
+}
 
 /** Idempotency key collision or server-side replay rejection. */
-export class IdempotencyError extends ScanAndPayError {}
+export class IdempotencyError extends ScanAndPayError {
+  override name = 'IdempotencyError';
+}
 
 /** Webhook signature, timestamp, or replay check failed. */
-export class WebhookSignatureError extends ScanAndPayError {}
+export class WebhookSignatureError extends ScanAndPayError {
+  override name = 'WebhookSignatureError';
+}
